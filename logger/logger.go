@@ -63,9 +63,19 @@ func Errorf(format string, args ...any) {
 	log("ERROR", fmt.Sprintf(format, args...))
 }
 
+// Warn logs a warning message in JSON format.
+func Warn(message string) {
+	log("WARN", message)
+}
+
 // Warnf formats and logs a warning message.
 func Warnf(format string, args ...any) {
 	log("WARN", fmt.Sprintf(format, args...))
+}
+
+// Debug logs a debug message in JSON format.
+func Debug(message string) {
+	log("DEBUG", message)
 }
 
 // Debugf formats and logs a debug message.

@@ -67,3 +67,84 @@ func TestError(t *testing.T) {
 		t.Errorf("Expected valid RFC3339 timestamp, got %s", entry.Timestamp)
 	}
 }
+
+func TestWarn(t *testing.T) {
+	msg := "test warn message"
+	output := captureOutput(func() {
+		logger.Warn(msg)
+	})
+
+	var entry logger.LogEntry
+	if err := json.Unmarshal([]byte(output), &entry); err != nil {
+		t.Fatalf("Failed to parse JSON output: %v", err)
+	}
+	if entry.Level != "WARN" || entry.Message != msg {
+		t.Errorf("Unexpected entry: %+v", entry)
+	}
+}
+
+func TestDebug(t *testing.T) {
+	msg := "test debug message"
+	output := captureOutput(func() {
+		logger.Debug(msg)
+	})
+
+	var entry logger.LogEntry
+	if err := json.Unmarshal([]byte(output), &entry); err != nil {
+		t.Fatalf("Failed to parse JSON output: %v", err)
+	}
+	if entry.Level != "DEBUG" || entry.Message != msg {
+		t.Errorf("Unexpected entry: %+v", entry)
+	}
+}
+
+func TestFormattedLogging(t *testing.T) {
+	tests := []struct {
+		name     string
+		logFunc  func(format string, args ...any)
+		level    string
+		format   string
+		args     []any
+		expected string
+	}{
+		{"Infof", logger.Infof, "INFO", "hello %s", []any{"world"}, "hello world"},
+		{"Errorf", logger.Errorf, "ERROR", "error %d", []any{404}, "error 404"},
+		{"Warnf", logger.Warnf, "WARN", "warn %s", []any{"slow"}, "warn slow"},
+		{"Debugf", logger.Debugf, "DEBUG", "debug %v", []any{true}, "debug true"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			output := captureOutput(func() {
+				tt.logFunc(tt.format, tt.args...)
+			})
+
+			var entry logger.LogEntry
+			if err := json.Unmarshal([]byte(output), &entry); err != nil {
+				t.Fatalf("Failed to parse JSON output: %v", err)
+			}
+			if entry.Level != tt.level || entry.Message != tt.expected {
+				t.Errorf("Unexpected entry: %+v", entry)
+			}
+		})
+	}
+}
+
+func TestSetOutput(t *testing.T) {
+	var buf bytes.Buffer
+	logger.SetOutput(&buf)
+	
+	logger.Info("custom output")
+	
+	output := strings.TrimSpace(buf.String())
+	var entry logger.LogEntry
+	if err := json.Unmarshal([]byte(output), &entry); err != nil {
+		t.Fatalf("Failed to parse JSON output: %v", err)
+	}
+	if entry.Message != "custom output" {
+		t.Errorf("Unexpected entry: %+v", entry)
+	}
+	
+	// Restore default
+	logger.SetOutput(os.Stdout)
+}

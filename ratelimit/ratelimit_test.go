@@ -1,6 +1,8 @@
 package ratelimit_test
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"sync"
 	"testing"
 	"time"
@@ -106,5 +108,68 @@ func TestConcurrentRequests(t *testing.T) {
 	// (Assuming all requests fire within the same millisecond so no refill occurs during the test).
 	if successCount > 100 {
 		t.Errorf("expected at most 100 successes, got %d", successCount)
+	}
+}
+
+func TestMiddleware(t *testing.T) {
+	l := ratelimit.New(1, 1)
+
+	handler := l.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	req := httptest.NewRequest("GET", "/", nil)
+	req.RemoteAddr = "192.168.1.1:1234"
+
+	// First request should pass
+	rr1 := httptest.NewRecorder()
+	handler.ServeHTTP(rr1, req)
+	if rr1.Code != http.StatusOK {
+		t.Errorf("expected status %d, got %d", http.StatusOK, rr1.Code)
+	}
+
+	// Second request should fail (rate limit exceeded)
+	rr2 := httptest.NewRecorder()
+	handler.ServeHTTP(rr2, req)
+	if rr2.Code != http.StatusTooManyRequests {
+		t.Errorf("expected status %d, got %d", http.StatusTooManyRequests, rr2.Code)
+	}
+}
+
+func TestMiddlewareWithKeyFunc(t *testing.T) {
+	l := ratelimit.New(1, 1)
+
+	keyFunc := func(r *http.Request) string {
+		return r.Header.Get("X-API-Key")
+	}
+
+	handler := l.MiddlewareWithKeyFunc(keyFunc, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	req1 := httptest.NewRequest("GET", "/", nil)
+	req1.Header.Set("X-API-Key", "key-a")
+
+	// First request with key-a should pass
+	rr1 := httptest.NewRecorder()
+	handler.ServeHTTP(rr1, req1)
+	if rr1.Code != http.StatusOK {
+		t.Errorf("expected status %d, got %d", http.StatusOK, rr1.Code)
+	}
+
+	// Second request with key-a should fail
+	rr2 := httptest.NewRecorder()
+	handler.ServeHTTP(rr2, req1)
+	if rr2.Code != http.StatusTooManyRequests {
+		t.Errorf("expected status %d, got %d", http.StatusTooManyRequests, rr2.Code)
+	}
+
+	// First request with key-b should pass
+	req2 := httptest.NewRequest("GET", "/", nil)
+	req2.Header.Set("X-API-Key", "key-b")
+	rr3 := httptest.NewRecorder()
+	handler.ServeHTTP(rr3, req2)
+	if rr3.Code != http.StatusOK {
+		t.Errorf("expected status %d, got %d", http.StatusOK, rr3.Code)
 	}
 }
