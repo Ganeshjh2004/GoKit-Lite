@@ -2,43 +2,61 @@
 
 The `logger` package provides a simple, lightweight, and structured JSON logging mechanism built entirely on the Go standard library, avoiding heavy third-party dependencies.
 
-## Features (v0.1)
-- Outputs logs in a structured JSON format natively parseable by log aggregation tools (e.g., Datadog, Elasticsearch).
-- Supports informational (`INFO`) and error (`ERROR`) log levels.
+## Features (v1.0)
+- Outputs logs in a structured JSON format natively parseable by log aggregation tools.
+- Supports `INFO`, `ERROR`, `WARN`, and `DEBUG` log levels.
+- Supports both static messages and formatted strings (e.g., `Infof`, `Errorf`).
 - Automatically appends a standard RFC3339 UTC timestamp to all entries.
+- Output can be redirected using `SetOutput(io.Writer)`.
 
 ## API
 
 ```go
-// Info logs an informational message.
+// SetOutput allows redirecting the JSON logs from standard out to any io.Writer.
+func SetOutput(w io.Writer)
+
+// Basic Logging
 func Info(message string)
-
-// Error logs an error message.
 func Error(message string)
-```
+func Warn(message string)
+func Debug(message string)
 
-## Log Format
-
-```json
-{
-  "level": "INFO",
-  "message": "server started",
-  "timestamp": "2026-06-12T15:04:05Z"
-}
+// Formatted Logging
+func Infof(format string, args ...any)
+func Errorf(format string, args ...any)
+func Warnf(format string, args ...any)
+func Debugf(format string, args ...any)
 ```
 
 ## Example Usage
 
 ```go
-import "github.com/sgdevelopers29-afk/GoKit-Lite/logger"
+package main
+
+import (
+    "os"
+    
+    "github.com/sgdevelopers29-afk/GoKit-Lite/logger"
+)
 
 func main() {
+    // 1. Optional: Redirect output (e.g., to a file or buffer)
+    // logger.SetOutput(os.Stderr)
+    
+    // 2. Basic logging
     logger.Info("application initialized")
+    logger.Warn("running in development mode")
+    logger.Debug("cache miss for user_id=123")
+    
+    // 3. Formatted logging
+    port := 8080
+    logger.Infof("server listening on port %d", port)
     
     // Simulating an error
-    err := doSomething()
+    err := os.ErrNotExist
     if err != nil {
-        logger.Error("failed to perform action: " + err.Error())
+        logger.Errorf("failed to open config: %v", err)
+        logger.Error("shutting down due to configuration error")
     }
 }
 ```

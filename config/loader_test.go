@@ -108,3 +108,45 @@ func TestLoad(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadIfExists(t *testing.T) {
+	tempDir := t.TempDir()
+
+	t.Run("File exists", func(t *testing.T) {
+		path := filepath.Join(tempDir, "exists.env")
+		err := os.WriteFile(path, []byte("EXISTING_VAR=1"), 0644)
+		if err != nil {
+			t.Fatalf("failed to write test file: %v", err)
+		}
+
+		err = config.LoadIfExists(path)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+		if os.Getenv("EXISTING_VAR") != "1" {
+			t.Errorf("expected env var to be set")
+		}
+		os.Unsetenv("EXISTING_VAR")
+	})
+
+	t.Run("File does not exist", func(t *testing.T) {
+		path := filepath.Join(tempDir, "does_not_exist.env")
+		err := config.LoadIfExists(path)
+		if err != nil {
+			t.Errorf("expected no error for non-existent file, got %v", err)
+		}
+	})
+
+	t.Run("File exists but has invalid format", func(t *testing.T) {
+		path := filepath.Join(tempDir, "invalid_exists.env")
+		err := os.WriteFile(path, []byte("INVALID_LINE"), 0644)
+		if err != nil {
+			t.Fatalf("failed to write test file: %v", err)
+		}
+
+		err = config.LoadIfExists(path)
+		if err == nil {
+			t.Errorf("expected error for invalid format, got nil")
+		}
+	})
+}

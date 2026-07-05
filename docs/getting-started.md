@@ -22,7 +22,7 @@
 
 ## Prerequisites
 
-- **Go 1.21 or later** — [download here](https://go.dev/dl/)
+- **Go 1.25.3 or later** — [download here](https://go.dev/dl/)
 - Basic familiarity with Go modules and the `net/http` package
 
 ---
@@ -64,10 +64,10 @@ pulling in the rest.
 | `response` | Standardised `{"success":bool,"message":"...","data":...}` JSON envelope | ✅ Stable |
 | `validator` | Tag-based struct validation with 9 built-in rules + custom validators | ✅ Stable |
 | `auth` | JWT generation, validation, and `net/http` middleware | ✅ Stable |
-| `cache` | In-memory / distributed caching | 🔜 Planned |
-| `logger` | Structured JSON logging | 🔜 Planned |
-| `monitor` | Metrics and health-check utilities | 🔜 Planned |
-| `ratelimit` | Token-bucket / sliding-window rate limiting | 🔜 Planned |
+| `cache` | In-memory / distributed caching | ✅ Stable |
+| `logger` | Structured JSON logging | ✅ Stable |
+| `monitor` | Metrics and health-check utilities | ✅ Stable |
+| `ratelimit` | Token-bucket / sliding-window rate limiting | ✅ Stable |
 
 ---
 
