@@ -133,9 +133,9 @@ func TestFormattedLogging(t *testing.T) {
 func TestSetOutput(t *testing.T) {
 	var buf bytes.Buffer
 	logger.SetOutput(&buf)
-	
+
 	logger.Info("custom output")
-	
+
 	output := strings.TrimSpace(buf.String())
 	var entry logger.LogEntry
 	if err := json.Unmarshal([]byte(output), &entry); err != nil {
@@ -144,7 +144,7 @@ func TestSetOutput(t *testing.T) {
 	if entry.Message != "custom output" {
 		t.Errorf("Unexpected entry: %+v", entry)
 	}
-	
+
 	// Restore default
 	logger.SetOutput(os.Stdout)
 }
